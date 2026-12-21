@@ -12,25 +12,38 @@ Web in a browser.
 
 ## Requirements
 
-- Windows with Node.js 18 or newer (`node -v` to check)
+- Windows 10 or 11 with an internet connection
 - The phone with the avocadopublishing WhatsApp Business account, for the QR scan
+
+Node.js is **not** required in advance. If Node.js 18 or newer is missing,
+`start.bat` downloads the official portable Node.js LTS ZIP from nodejs.org
+into a `node` folder inside this utility folder, checks its SHA-256 checksum,
+and uses it. No admin rights are needed, and nothing outside this folder is
+changed. To remove it, delete the `node` folder.
 
 ## How to run
 
 1. Download this repository (Code → Download ZIP) and unzip it, or `git clone` it.
-2. Double-click **`start.bat`**.
-   - The first time, it runs `npm install` (downloads a browser, ~2–3 min).
-3. A QR code appears in the window. On the phone open **WhatsApp Business →
-   ⋮ / Settings → Linked devices → Link a device** and scan it.
-4. Wait. The window shows progress (`[12/240] Ravi - 85 messages`). Large
-   accounts can take a long time because every chat is loaded back to its
-   first message.
-5. When it says **Done**, open the folder on your Desktop:
-   `WhatsApp Chats YYYY-MM-DD`.
+2. Double-click **`start.bat`**. It runs 4 fixed steps:
+
+   | Step | What happens |
+   | --- | --- |
+   | 1. Check Node.js | Uses the installed Node.js, or downloads the portable copy (first time only). |
+   | 2. Prepare the program | Runs `npm install`, which also downloads a browser (first time only, 2–5 min). |
+   | 3. Connect to WhatsApp | Shows a QR code. On the phone: **WhatsApp Business → ⋮ / Settings → Linked devices → Link a device**, and scan it. Skipped when already logged in. |
+   | 4. Export the customer chats | Shows progress (`[12/240] Ravi - 85 messages`), writes the files, then opens the folder. |
+
+   Large accounts can take a long time, because every chat is loaded back to
+   its first message.
+3. When it says **Done**, the folder `WhatsApp Chats YYYY-MM-DD` on your
+   Desktop opens.
+
+If a step fails, the window stops and shows what went wrong; fix it (usually
+the internet connection) and double-click `start.bat` again.
 
 The login is saved in the `.wwebjs_auth` folder, so next time no QR scan is
-needed. To remove the linked login: `node export-chats.js --logout` (and/or
-remove the device under *Linked devices* on the phone).
+needed. To remove the linked login: `start.bat --logout` (and/or remove the
+device under *Linked devices* on the phone).
 
 ## Output
 

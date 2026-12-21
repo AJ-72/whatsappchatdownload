@@ -20,7 +20,7 @@
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
-const { execSync } = require('child_process');
+const { execSync, spawn } = require('child_process');
 const qrcode = require('qrcode-terminal');
 const { Client, LocalAuth } = require('whatsapp-web.js');
 const fmt = require('./lib/format');
@@ -135,7 +135,8 @@ async function fetchAllMessages(chat, opts) {
 }
 
 async function runExport(client, opts) {
-    console.log('\nReading chat list...');
+    console.log('STEP 4 of 4: Export the customer chats');
+    console.log('  Reading the chat list...');
     const allChats = await client.getChats();
     let chats = allChats.filter((c) => isWanted(c, opts));
     // Most recent conversation first (getChats is usually sorted already).
@@ -213,6 +214,7 @@ async function runExport(client, opts) {
             (failed ? `, ${failed} chats had errors (see files)` : '') +
             `.\nFiles are in: ${outDir}`
     );
+    return outDir;
 }
 
 // ------------------------------------------------------------------ main --
@@ -233,24 +235,28 @@ async function main() {
     });
 
     client.on('qr', (qr) => {
-        console.log('\nScan this QR code with WhatsApp Business on the phone:');
-        console.log('  WhatsApp Business > Settings (or the 3 dots) > Linked devices > Link a device\n');
+        console.log('\n  Scan this QR code with the phone that has the avocadopublishing number:');
+        console.log('    1. Open WhatsApp Business on the phone.');
+        console.log('    2. Tap the 3 dots (Android) or Settings (iPhone).');
+        console.log('    3. Tap Linked devices, then Link a device.');
+        console.log('    4. Point the phone camera at this QR code.\n');
         qrcode.generate(qr, { small: true });
     });
-    client.on('authenticated', () => console.log('Logged in.'));
+    client.on('authenticated', () => console.log('\n  OK: Logged in.'));
     client.on('auth_failure', (m) => {
         console.error('Login failed:', m);
         process.exit(1);
     });
-    client.on('loading_screen', (percent) => process.stdout.write(`\rLoading WhatsApp ${percent}%  `));
+    client.on('loading_screen', (percent) => process.stdout.write(`\r  Loading WhatsApp ${percent}%  `));
 
     client.on('ready', async () => {
-        console.log('\nWhatsApp is ready.');
+        console.log('\n  OK: WhatsApp is ready.\n');
         // Give WhatsApp Web a moment to finish syncing the chat list.
         await new Promise((r) => setTimeout(r, 5000));
         let code = 0;
+        let outDir = null;
         try {
-            await runExport(client, opts);
+            outDir = await runExport(client, opts);
         } catch (err) {
             console.error('\nExport failed:', err);
             code = 1;
@@ -260,10 +266,15 @@ async function main() {
         } catch (_) {
             /* ignore */
         }
+        if (outDir && process.platform === 'win32') {
+            // Open the result folder for the user.
+            spawn('explorer', [outDir], { detached: true, stdio: 'ignore' }).unref();
+        }
         process.exit(code);
     });
 
-    console.log('Starting WhatsApp Web (first start can take a minute)...');
+    console.log('STEP 3 of 4: Connect to WhatsApp');
+    console.log('  Starting WhatsApp Web. The first start can take a minute...');
     await client.initialize();
 }
 
