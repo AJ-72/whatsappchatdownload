@@ -79,6 +79,33 @@ function desktopDir() {
     return fs.existsSync(home) ? home : os.homedir();
 }
 
+/**
+ * Path of a browser that is already installed on this computer.
+ * Google Chrome first, then Microsoft Edge. Set CHROME_PATH to override.
+ * Returns undefined when none is found, so Puppeteer uses its own Chrome.
+ */
+function findInstalledBrowser(env = process.env, platform = process.platform, exists = fs.existsSync) {
+    if (env.CHROME_PATH && exists(env.CHROME_PATH)) return env.CHROME_PATH;
+    const candidates = [];
+    if (platform === 'win32') {
+        const roots = [env.PROGRAMFILES, env['PROGRAMFILES(X86)'], env.LOCALAPPDATA, 'C:\\Program Files', 'C:\\Program Files (x86)'];
+        for (const root of roots) {
+            if (root) candidates.push(path.win32.join(root, 'Google', 'Chrome', 'Application', 'chrome.exe'));
+        }
+        for (const root of roots) {
+            if (root) candidates.push(path.win32.join(root, 'Microsoft', 'Edge', 'Application', 'msedge.exe'));
+        }
+    } else if (platform === 'darwin') {
+        candidates.push(
+            '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+            '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge'
+        );
+    } else {
+        candidates.push('/usr/bin/google-chrome', '/usr/bin/google-chrome-stable', '/usr/bin/chromium', '/usr/bin/chromium-browser');
+    }
+    return candidates.find((c) => exists(c));
+}
+
 function today() {
     const d = new Date();
     const p = (n) => String(n).padStart(2, '0');
@@ -229,9 +256,16 @@ async function main() {
         return;
     }
 
+    const browserPath = findInstalledBrowser();
+    if (browserPath) {
+        console.log(`  Using the installed browser: ${browserPath}`);
+    } else {
+        console.log('  No installed Chrome or Edge found. Using the Puppeteer Chrome.');
+    }
+
     const client = new Client({
         authStrategy: new LocalAuth({ dataPath: authPath }),
-        puppeteer: { headless: true, args: ['--no-sandbox'] },
+        puppeteer: { headless: true, args: ['--no-sandbox'], executablePath: browserPath },
     });
 
     client.on('qr', (qr) => {
@@ -285,4 +319,4 @@ if (require.main === module) {
     });
 }
 
-module.exports = { parseArgs, isWanted };
+module.exports = { parseArgs, isWanted, findInstalledBrowser };

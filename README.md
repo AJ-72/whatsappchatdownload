@@ -96,6 +96,9 @@ Tip: run `start.bat --max-chats 5` first to check the output before the full exp
 
 ## Notes
 
+- The program uses the Google Chrome that is already installed on the computer.
+  If Chrome is missing, it uses Microsoft Edge. To use another browser, set
+  `CHROME_PATH` to its `.exe` file before you run `start.bat`.
 - WhatsApp Web only has the history that the phone synced to linked devices.
   Very old messages may be missing; `--sync-history` can help.
 - whatsapp-web.js is unofficial. Use it only for your own account. If WhatsApp

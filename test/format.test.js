@@ -1,7 +1,7 @@
 'use strict';
 const assert = require('assert');
 const fmt = require('../lib/format');
-const { parseArgs, isWanted } = require('../export-chats');
+const { parseArgs, isWanted, findInstalledBrowser } = require('../export-chats');
 
 const t = (y, mo, d, h, mi) => Math.floor(new Date(y, mo - 1, d, h, mi).getTime() / 1000);
 
@@ -49,5 +49,17 @@ assert.throws(() => parseArgs(['--nope']));
 assert.strictEqual(isWanted({ id: { server: 'c.us' }, isGroup: false }, { includeGroups: false }), true);
 assert.strictEqual(isWanted({ id: { server: 'g.us' }, isGroup: true }, { includeGroups: false }), false);
 assert.strictEqual(isWanted({ id: { server: 'broadcast' }, isGroup: false }, { includeGroups: false }), false);
+
+// findInstalledBrowser: Chrome first, then Edge, then undefined.
+{
+    const env = { PROGRAMFILES: 'C:\\Program Files', 'PROGRAMFILES(X86)': 'C:\\Program Files (x86)', LOCALAPPDATA: 'C:\\Users\\a\\AppData\\Local' };
+    const chrome = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
+    const edge = 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe';
+    const has = (list) => (p) => list.includes(p);
+    assert.strictEqual(findInstalledBrowser(env, 'win32', has([edge, chrome])), chrome);
+    assert.strictEqual(findInstalledBrowser(env, 'win32', has([edge])), edge);
+    assert.strictEqual(findInstalledBrowser(env, 'win32', has([])), undefined);
+    assert.strictEqual(findInstalledBrowser({ ...env, CHROME_PATH: 'D:\\x.exe' }, 'win32', has(['D:\\x.exe', chrome])), 'D:\\x.exe');
+}
 
 console.log('All tests passed.');
