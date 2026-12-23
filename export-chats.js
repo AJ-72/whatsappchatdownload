@@ -256,12 +256,16 @@ async function main() {
         return;
     }
 
+    console.log('STEP 3 of 4: Connect to WhatsApp');
     const browserPath = findInstalledBrowser();
-    if (browserPath) {
-        console.log(`  Using the installed browser: ${browserPath}`);
-    } else {
-        console.log('  No installed Chrome or Edge found. Using the Puppeteer Chrome.');
+    if (!browserPath) {
+        console.error('  ERROR: Google Chrome or Microsoft Edge is not installed in the usual folder.');
+        console.error('  Install Google Chrome from https://www.google.com/chrome and run start.bat again.');
+        console.error('  Or set CHROME_PATH to the full path of chrome.exe.');
+        process.exitCode = 1;
+        return;
     }
+    console.log(`  Using the installed browser: ${browserPath}`);
 
     const client = new Client({
         authStrategy: new LocalAuth({ dataPath: authPath }),
@@ -307,7 +311,6 @@ async function main() {
         process.exit(code);
     });
 
-    console.log('STEP 3 of 4: Connect to WhatsApp');
     console.log('  Starting WhatsApp Web. The first start can take a minute...');
     await client.initialize();
 }

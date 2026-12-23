@@ -36,6 +36,8 @@ echo.
 
 rem ------------------------------------------------------------------
 echo STEP 2 of 4: Prepare the program
+rem The program uses the installed Chrome or Edge, so Puppeteer must not download its own Chrome.
+set "PUPPETEER_SKIP_DOWNLOAD=true"
 rem ------------------------------------------------------------------
 if exist "node_modules\whatsapp-web.js\package.json" (
   echo   OK: Already prepared.
